@@ -1,3 +1,5 @@
+# Serviço de NOTIFICAÇÕES: guarda os avisos de cada utilizador.
+# Os outros serviços criam avisos pelas rotas /internal; a app lê-os pelas rotas normais.
 import logging
 import os
 import sqlite3
@@ -10,30 +12,34 @@ from pydantic import BaseModel
 from .db import get_db, init_db
 from .security import CurrentUser, INTERNAL_KEY, current_user, internal_only
 
-app = FastAPI(title="Drunker · Notification", root_path=os.getenv("ROOT_PATH", ""))
+app = FastAPI(title="Drunker · Notificações", root_path=os.getenv("ROOT_PATH", ""))
 init_db()
 
 SOCIAL_URL = os.getenv("SOCIAL_URL", "http://localhost:8003")
 log = logging.getLogger("notifications")
 
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
-# ---------- MODELS ----------
+
+# ---------- modelos ----------
 class NotifyIn(BaseModel):
     user_id: int
-    type: str
+    type: str                       # FOLLOW, COMMENT, RATING, MESSAGE, SHARE, NEW_CONTENT
     title: str
     body: str
     content_id: int | None = None
     from_user_id: int | None = None
     from_username: str | None = None
 
+
 class NewContentIn(BaseModel):
     author_id: int
     author_name: str
     content_id: int
     title: str
+
 
 class NotificationOut(BaseModel):
     id: int
@@ -44,12 +50,13 @@ class NotificationOut(BaseModel):
     from_user_id: int | None
     from_username: str | None
     read: bool
-    date: str
+    created_at: str
+
 
 def insert(db: sqlite3.Connection, n: NotifyIn) -> None:
     db.execute(
         "INSERT INTO notifications (user_id, type, title, body, content_id, from_user_id, "
-        "from_username, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "from_username, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (n.user_id, n.type, n.title, n.body, n.content_id, n.from_user_id, n.from_username,
          now_iso()),
     )
@@ -60,7 +67,7 @@ def health():
     return {"status": "ok", "service": "notifications"}
 
 
-# ---------- CALL OTHER SERVICES ----------
+# ---------- rotas internas (chamadas por outros serviços) ----------
 @app.post("/internal/notify", status_code=204, dependencies=[Depends(internal_only)])
 def notify(body: NotifyIn, db: sqlite3.Connection = Depends(get_db)):
     insert(db, body)
@@ -69,6 +76,7 @@ def notify(body: NotifyIn, db: sqlite3.Connection = Depends(get_db)):
 
 @app.post("/internal/new-content", dependencies=[Depends(internal_only)])
 def new_content(body: NewContentIn, db: sqlite3.Connection = Depends(get_db)):
+    """Avisa todos os seguidores do autor. Pergunta ao serviço social quem são."""
     try:
         response = httpx.get(f"{SOCIAL_URL}/internal/followers/{body.author_id}",
                              headers={"X-Internal-Key": INTERNAL_KEY}, timeout=2.0)
@@ -85,6 +93,7 @@ def new_content(body: NewContentIn, db: sqlite3.Connection = Depends(get_db)):
     db.commit()
     return {"notified": len(follower_ids)}
 
+
 # ---------- rotas para a app ----------
 @app.get("/notifications", response_model=list[NotificationOut])
 def my_notifications(after_id: int = 0, user: CurrentUser = Depends(current_user),
@@ -94,11 +103,13 @@ def my_notifications(after_id: int = 0, user: CurrentUser = Depends(current_user
         (user.id, after_id)).fetchall()
     return [NotificationOut(**{k: r[k] for k in r.keys() if k != "user_id"}) for r in rows]
 
+
 @app.get("/notifications/unread-count")
 def unread_count(user: CurrentUser = Depends(current_user), db: sqlite3.Connection = Depends(get_db)):
     n = db.execute("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read = 0",
                    (user.id,)).fetchone()[0]
     return {"unread": n}
+
 
 @app.post("/notifications/read-all", status_code=204)
 def read_all(user: CurrentUser = Depends(current_user), db: sqlite3.Connection = Depends(get_db)):

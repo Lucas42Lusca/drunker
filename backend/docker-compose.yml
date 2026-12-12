@@ -10,14 +10,14 @@ services:
     restart: unless-stopped
 
   content:
-    build: ./post-service
+    build: ./content-service
     environment:
       ROOT_PATH: /api/content
       JWT_SECRET: ${JWT_SECRET:-troca-isto-por-um-segredo-grande}
       INTERNAL_KEY: ${INTERNAL_KEY:-troca-isto-tambem}
       NOTIFICATIONS_URL: http://notifications:8000
     volumes:
-      - post-data:/data
+      - content-data:/data
     restart: unless-stopped
 
   social:
@@ -50,13 +50,13 @@ services:
       - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro,z   # ",z": necessário no Fedora (SELinux)
     depends_on:
       - users
-      - post
+      - content
       - social
       - notifications
     restart: unless-stopped
 
 volumes:
   users-data:
-  post-data:
+  content-data:
   social-data:
   notifications-data:

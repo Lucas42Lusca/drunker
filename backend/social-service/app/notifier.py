@@ -1,3 +1,5 @@
+# Fala com o serviço de notificações. Se ele estiver em baixo, NÃO estraga nada:
+# o conteúdo/comentário fica gravado na mesma (degradação graciosa).
 import logging
 import os
 
@@ -8,10 +10,14 @@ INTERNAL_KEY = os.getenv("INTERNAL_KEY", "chave-interna-de-desenvolvimento")
 
 log = logging.getLogger("notifier")
 
+
 def _post(path: str, payload: dict) -> None:
     try:
-        httpx.post(f"{NOTIFICATIONS_URL}{path}", json=payload,
-            headers={"X-Internal-Key": INTERNAL_KEY}, timeout=2.0,
+        httpx.post(
+            f"{NOTIFICATIONS_URL}{path}",
+            json=payload,
+            headers={"X-Internal-Key": INTERNAL_KEY},
+            timeout=2.0,
         )
     except httpx.HTTPError as error:
         log.warning("Serviço de notificações indisponível: %s", error)

@@ -3,7 +3,7 @@ import sqlite3
 
 DB_PATH = os.getenv("DB_PATH", "data/notifications.db")
 
-BASE = """
+SCHEMA = """
 CREATE TABLE IF NOT EXISTS notifications (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id       INTEGER NOT NULL,
@@ -14,9 +14,10 @@ CREATE TABLE IF NOT EXISTS notifications (
     from_user_id  INTEGER,
     from_username TEXT,
     read          INTEGER NOT NULL DEFAULT 0,
-    date    TEXT    NOT NULL
+    created_at    TEXT    NOT NULL
 );
 """
+
 
 def connect() -> sqlite3.Connection:
     folder = os.path.dirname(DB_PATH)
@@ -29,7 +30,7 @@ def connect() -> sqlite3.Connection:
 
 def init_db() -> None:
     conn = connect()
-    conn.executescript(BASE)
+    conn.executescript(SCHEMA)
     conn.commit()
     conn.close()
 
