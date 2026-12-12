@@ -1,66 +1,69 @@
 package com.example.drunker.data.remote.api
 
-
-import com.example.drunker.data.remote.dto.*
-import retrofit2.http.GET
-import retrofit2.http.Query
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
-import retrofit2.http.*
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.Multipart
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Part
+import retrofit2.http.Path
+import retrofit2.http.Query
+import com.example.drunker.data.remote.dto.*
 
 interface SocialApi {
-    // Seguir
-    @POST("social/follow/{user_id}")
-    suspend fun follow(@Path("user_id") userId: Int, @Body body: FollowRequestDto)
+    @POST("follow/{id}")
+    suspend fun follow(@Path("id") userId: Int, @Body body: FollowRequest): Response<Unit>
 
-    @DELETE("social/follow/{user_id}")
-    suspend fun unfollow(@Path("user_id") userId: Int)
+    @DELETE("follow/{id}")
+    suspend fun unfollow(@Path("id") userId: Int): Response<Unit>
 
-    @GET("social/users/{user_id}/follow-stats")
-    suspend fun getFollowStats(@Path("user_id") userId: Int): FollowStatsDto
+    @GET("users/{id}/follow-stats")
+    suspend fun followStats(@Path("id") userId: Int): FollowStatsDto
 
-    @GET("social/users/{user_id}/followers")
-    suspend fun getFollowers(@Path("user_id") userId: Int): List<PersonDto>
+    @GET("users/{id}/followers")
+    suspend fun followers(@Path("id") userId: Int): List<PersonDto>
 
-    @GET("social/users/{user_id}/following")
-    suspend fun getFollowing(@Path("user_id") userId: Int): List<PersonDto>
+    @GET("users/{id}/following")
+    suspend fun following(@Path("id") userId: Int): List<PersonDto>
 
-    // Mensagens
-    @POST("social/messages")
-    suspend fun sendMessage(@Body body: MessageRequestDto): MessageDto
+    // ----- mensagens -----
+    @POST("messages")
+    suspend fun send(@Body body: MessageRequest): MessageDto
 
-    @GET("social/messages/conversations")
-    suspend fun getConversations(): List<ConversationDto>
+    @GET("messages/conversations")
+    suspend fun conversations(): List<ConversationDto>
 
-    @GET("social/messages/with/{other_id}")
-    suspend fun getChatWith(@Path("other_id") otherId: Int): List<MessageDto>
+    @GET("messages/with/{id}")
+    suspend fun chat(@Path("id") otherId: Int): List<MessageDto>
 
-    // Partilha
-    @POST("social/shares")
-    suspend fun shareContent(@Body body: ShareRequestDto): ShareDto
+    // ----- partilhas -----
+    @POST("shares")
+    suspend fun share(@Body body: ShareRequest): ShareDto
 
-    @GET("social/shares/received")
-    suspend fun getReceivedShares(): List<ShareDto>
+    // ----- listas de favoritos -----
+    @GET("lists")
+    suspend fun lists(): List<FavoriteListDto>
 
-    // Listas de interesse
-    @GET("social/lists")
-    suspend fun getMyLists(): List<InterestListDto>
+    @POST("lists")
+    suspend fun createList(@Body body: ListRequest): FavoriteListDto
 
-    @POST("social/lists")
-    suspend fun createList(@Body body: ListRequestDto): InterestListDto
+    @DELETE("lists/{id}")
+    suspend fun deleteList(@Path("id") listId: Int): Response<Unit>
 
-    @DELETE("social/lists/{list_id}")
-    suspend fun deleteList(@Path("list_id") listId: Int)
+    @GET("lists/{id}/items")
+    suspend fun listItems(@Path("id") listId: Int): List<ListItemDto>
 
-    @GET("social/lists/{list_id}/items")
-    suspend fun getListItems(@Path("list_id") listId: Int): List<ListItemDto>
+    @POST("lists/{id}/items")
+    suspend fun addToList(@Path("id") listId: Int, @Body body: ListItemRequest): Response<Unit>
 
-    @POST("social/lists/{list_id}/items")
-    suspend fun addToList(@Path("list_id") listId: Int, @Body body: ListItemRequestDto)
-
-    @DELETE("social/lists/{list_id}/items/{content_id}")
+    @DELETE("lists/{id}/items/{contentId}")
     suspend fun removeFromList(
-        @Path("list_id") listId: Int,
-        @Path("content_id") contentId: Int
-    )
+        @Path("id") listId: Int,
+        @Path("contentId") contentId: Int,
+    ): Response<Unit>
 }
+

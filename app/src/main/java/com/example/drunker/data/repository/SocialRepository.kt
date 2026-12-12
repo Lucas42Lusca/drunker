@@ -1,210 +1,55 @@
 package com.example.drunker.data.repository
 
-import com.example.drunker.data.local.dao.PostDao
-import com.example.drunker.data.local.dao.SocialDao
-import com.example.drunker.data.local.entity.ListEntity
-import com.example.drunker.data.local.entity.PostEntity
-import com.example.drunker.data.remote.api.PostApi
-import com.example.drunker.data.remote.api.SocialApi
+
+import com.example.drunker.data.remote.ApiClient
 import com.example.drunker.data.remote.dto.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.withContext
+import com.example.drunker.data.remote.api.*
+import com.example.drunker.data.remote.safeApiCall
+import com.example.drunker.data.remote.throwIfError
 
-class SocialRepository (
-    private val socialApi: SocialApi,
-    private val socialDao: SocialDao
-) {
-    fun observerList(): Flow<List<ListEntity>> = socialDao.observeLists()
+/** Tudo o que é social: seguir, mensagens, partilhas e listas (fala com o serviço social). */
+class SocialRepository(private val api: ApiClient) {
 
-    fun observeListId(id:Int): Flow<ListEntity?> = socialDao.observeListById(id)
+    // ----- seguir -----
+    suspend fun follow(userId: Int, username: String) =
+        safeApiCall { api.social.follow(userId, FollowRequest(username)).throwIfError() }
 
-    suspend fun createList(name: String): Result<ListEntity> = withContext(Dispatchers.IO) {
-        try {
-            val created = socialApi.createList(ListRequestDto(name = name)).toEntity()
-            socialDao.upsertList(created)
-            Result.success(created)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+    suspend fun unfollow(userId: Int) =
+        safeApiCall { api.social.unfollow(userId).throwIfError() }
+
+    suspend fun followStats(userId: Int) = safeApiCall { api.social.followStats(userId) }
+
+    suspend fun followers(userId: Int) = safeApiCall { api.social.followers(userId) }
+
+    suspend fun following(userId: Int) = safeApiCall { api.social.following(userId) }
+
+    // ----- mensagens -----
+    suspend fun conversations() = safeApiCall { api.social.conversations() }
+
+    suspend fun chat(otherId: Int) = safeApiCall { api.social.chat(otherId) }
+
+    suspend fun send(toId: Int, toName: String, text: String) =
+        safeApiCall { api.social.send(MessageRequest(toId, toName, text)) }
+
+    // ----- partilhas -----
+    suspend fun share(content: ContentDto, toId: Int, toName: String, note: String) =
+        safeApiCall { api.social.share(ShareRequest(content.id, content.title, toId, toName, note)) }
+
+    // ----- listas de favoritos -----
+    suspend fun lists() = safeApiCall { api.social.lists() }
+
+    suspend fun createList(name: String) = safeApiCall { api.social.createList(ListRequest(name)) }
+
+    suspend fun deleteList(listId: Int) =
+        safeApiCall { api.social.deleteList(listId).throwIfError() }
+
+    suspend fun listItems(listId: Int) = safeApiCall { api.social.listItems(listId) }
+
+    suspend fun addToList(listId: Int, content: ContentDto) = safeApiCall {
+        api.social.addToList(listId, ListItemRequest(content.id, content.title, content.thumbPath))
+            .throwIfError()
     }
 
-
-    suspend fun deleteList(id:Int):Result<Unit> = withContext(Dispatchers.IO){
-        try{
-            socialApi.deleteList(id)
-            socialDao.deleteListById(id)
-            Result.success(Unit)
-        }catch (e: Exception){
-            Result.failure(e)
-        }
-    }
-
-    suspend fun refresh(): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            val entities = socialApi.getMyLists().map { it.toEntity() }
-            socialDao.upsertLists(entities)
-            Result.success(Unit)
-        } catch (e: Exception){
-            Result.failure(e)
-        }
-    }
-
-    //addToLIst
-    suspend fun addToList(id: Int, contentId: Int, contentTitle: String,
-                          contentThumb: String):
-            Result<Unit> = withContext(Dispatchers.IO) {
-        try{
-            socialApi.addToList (
-                id, ListItemRequestDto(
-                    contentId, contentTitle, contentThumb
-                )
-            )
-            refresh()
-            Result.success(Unit)
-        } catch(e:Exception){
-            Result.failure(e)
-        }
-    }
-
-    //RemoveFromList
-    suspend fun removeFromList(id: Int, contentId: Int): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            try {
-                socialApi.removeFromList(listId = id, contentId = contentId)
-                refresh()
-                Result.success(Unit)
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }
-
-    //getListIems
-    suspend fun getListItems(id: Int): Result<List<ListItemDto>> = withContext(Dispatchers.IO) {
-        try {
-            Result.success(socialApi.getListItems(id))
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    //follow
-    suspend fun follow(id: Int, username: String): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            socialApi.follow(userId = id, body = FollowRequestDto(username = username))
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    //unfollow
-    suspend fun unfollow(userId: Int): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            socialApi.unfollow(userId = userId)
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    //getFollowStats
-    suspend fun getFollowStats(id:Int): Result<FollowStatsDto> = withContext(Dispatchers.IO){
-        try{
-            Result.success(socialApi.getFollowStats(id))
-        } catch(e: Exception){
-            Result.failure(e)
-        }
-    }
-
-    //getFollowers
-    suspend fun getFollowers(id: Int): Result<List<PersonDto>> = withContext(Dispatchers.IO) {
-        try {
-            Result.success(socialApi.getFollowers(id))
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    //getFollowing
-    suspend fun getFollowing(id: Int): Result<List<PersonDto>> = withContext(Dispatchers.IO) {
-        try {
-            Result.success(socialApi.getFollowing(id))
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    //getConversations
-    suspend fun getConversations(): Result<List<ConversationDto>> = withContext(Dispatchers.IO) {
-        try {
-            Result.success(socialApi.getConversations())
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    //getChatWith
-    suspend fun getChatWith(otherId: Int): Result<List<MessageDto>> = withContext(Dispatchers.IO) {
-        try {
-            Result.success(socialApi.getChatWith(otherId))
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    //sendMessage
-    suspend fun sendMessage(toId: Int, toName: String, text: String): Result<MessageDto> =
-        withContext(Dispatchers.IO) {
-            try {
-                val msg = socialApi.sendMessage(
-                    MessageRequestDto(toId = toId, toName = toName, text = text)
-                )
-                Result.success(msg)
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }
-
-    //shareContent
-    suspend fun shareContent(
-        contentId: Int,
-        contentTitle: String,
-        toId: Int,
-        toName: String,
-        note: String = ""
-    ): Result<ShareDto> = withContext(Dispatchers.IO) {
-        try {
-            val shared = socialApi.shareContent(
-                ShareRequestDto(
-                    contentId = contentId,
-                    contentTitle = contentTitle,
-                    toId = toId,
-                    toName = toName,
-                    note = note
-                )
-            )
-            Result.success(shared)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    //getReceiveShares
-    suspend fun getReceivedShares(): Result<List<ShareDto>> = withContext(Dispatchers.IO) {
-        try {
-            Result.success(socialApi.getReceivedShares())
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
+    suspend fun removeFromList(listId: Int, contentId: Int) =
+        safeApiCall { api.social.removeFromList(listId, contentId).throwIfError() }
 }
-
-    
-
-private fun InterestListDto.toEntity(): ListEntity = ListEntity(
-    id = id,
-    name = name,
-    itemCount = itemCount,
-    date = createdAt
-)

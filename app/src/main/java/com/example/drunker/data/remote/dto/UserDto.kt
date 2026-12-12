@@ -7,30 +7,24 @@ import kotlinx.serialization.Serializable
 data class UserDto(
     val id: Int,
     val username: String,
-    val description: String,
-    val date: String
+    val description: String = "",
+    val interests: List<String> = emptyList(),
+    val createdAt: String = "",
 )
 
 @Serializable
-data class LoginRequestDto(
-    val username: String,
-    val password: String
-)
+data class AuthResponse(val token: String, val user: UserDto)
 
 @Serializable
-data class RegisterRequestDto(
+data class RegisterRequest(
     val username: String,
     val password: String,
-    val description: String = ""
+    val description: String,
+    val interests: List<String>,
 )
 
 @Serializable
-data class LoginResponseDto(
-    val token: String,
-    val user: UserDto
-)
+data class LoginRequest(val username: String, val password: String)
 
 @Serializable
-data class UpdateProfileRequestDto(
-    val description: String
-)
+data class ProfileUpdateRequest(val description: String, val interests: List<String>)

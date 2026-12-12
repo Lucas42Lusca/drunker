@@ -1,58 +1,31 @@
 package com.example.drunker
 
 import android.content.Context
-import com.example.drunker.data.local.AppDatabase
-import com.example.drunker.data.local.SessionDataStore
-import com.example.drunker.data.remote.ApiClient
-import com.example.drunker.data.repository.NotificationRepository
-import com.example.drunker.data.repository.PostRepository
-import com.example.drunker.data.repository.SocialRepository
-import com.example.drunker.data.repository.UserRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import com.example.drunker.data.*
+import com.example.drunker.data.repository.*
+import com.example.drunker.data.remote.*
+import com.example.drunker.device.*
 
+/*Criada uma vez a cada peça*/
 class AppContainer(context: Context) {
 
-    private val appContext = context.applicationContext
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val sessionDataStore: SessionDataStore by lazy {
-        SessionDataStore(appContext)
-    }
+    val session = SessionManager(context)
+    private val api = ApiClient(session)
+    private val cache = CacheStore(context)
 
-    private val database: AppDatabase by lazy {
-        AppDatabase.getInstance(appContext)
-    }
+    val userRepository = UserRepository(api, session)
+    val contentRepository: ContentRepository = NetworkContentRepository(api, cache)
+    val socialRepository = SocialRepository(api)
+    val notificationRepository = NotificationRepository(api)
 
-    private val retrofit by lazy {
-        ApiClient.createRetrofit(sessionDataStore)
-    }
-
-    private val userApi by lazy { ApiClient.createUserApi(retrofit) }
-    private val postApi by lazy { ApiClient.createPostApi(retrofit) }
-    private val socialApi by lazy { ApiClient.createSocialApi(retrofit) }
-    private val notificationApi by lazy { ApiClient.createNotificationApi(retrofit) }
-
-    val userRepository: UserRepository by lazy {
-        UserRepository(
-            userApi = userApi,
-            userDao = database.userDao(),
-            sessionDataStore = sessionDataStore
-        )
-    }
-
-    val postRepository: PostRepository by lazy {
-        PostRepository(
-            postApi = postApi,
-            postDao = database.postDao()
-        )
-    }
-
-    val socialRepository: SocialRepository by lazy {
-        SocialRepository(
-            socialApi = socialApi,
-            socialDao = database.socialDao()
-        )
-    }
-
-    val notificationRepository: NotificationRepository by lazy {
-        NotificationRepository(notificationApi = notificationApi)
-    }
+    val connectivity = ConnectivityObserver(context, appScope)
+    val deviceInfo = DeviceInfo(context)
+    val locationProvider = LocationProvider(context)
+    val tiltSensor = TiltSensor(context)
+    val photoTools = PhotoTools(context)
 }

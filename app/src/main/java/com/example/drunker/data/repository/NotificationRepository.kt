@@ -1,37 +1,21 @@
 package com.example.drunker.data.repository
 
-import com.example.drunker.data.remote.api.NotificationApi
-import com.example.drunker.data.remote.dto.NotificationDto
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.example.drunker.data.remote.api.*
+import com.example.drunker.data.remote.dto.*
+import com.example.drunker.data.remote.ApiClient
+import com.example.drunker.data.remote.safeApiCall
+import com.example.drunker.data.remote.throwIfError
 
-class NotificationRepository(
-    private val notificationApi: NotificationApi
-) {
+/** Os avisos de cada pessoa (fala com o serviço de notificações). */
+class NotificationRepository(private val api: ApiClient) {
 
-    suspend fun getNotifications(afterId: Int = 0): Result<List<NotificationDto>> =
-        withContext(Dispatchers.IO) {
-            try {
-                Result.success(notificationApi.getNotifications(afterId = afterId))
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }
+    /** Avisos com id maior do que afterId (0 = todos). */
+    suspend fun notifications(afterId: Int = 0) =
+        safeApiCall { api.notifications.list(afterId) }
 
-    suspend fun getUnreadCount(): Result<Int> = withContext(Dispatchers.IO) {
-        try {
-            Result.success(notificationApi.getUnreadCount().unread)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
+    /** Quantos avisos ainda não foram lidos (o número no sino). */
+    suspend fun unreadCount() = safeApiCall { api.notifications.unreadCount().unread }
 
-    suspend fun markAllAsRead(): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            notificationApi.markAllAsRead()
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
+    /** Abrir o ecrã de notificações = marcar tudo como lido. */
+    suspend fun markAllRead() = safeApiCall { api.notifications.readAll().throwIfError() }
 }

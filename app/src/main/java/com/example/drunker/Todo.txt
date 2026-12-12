@@ -1,10 +1,2 @@
-6. auth/ (With UserRepository and SessionDataStore - > all the login part)
-7. AppNavGraph(link routes-screen for flow based on state)
-8. Feed/(observe Room flow of posts -> check load, error loading,and show items)
-9. PostCard (reusable visual component)
-10. post_detail(load details of a post)
-11. device/ Helpers (relate to location, media)
-12. create_post(manage information from post_repository)
-13. profile/
-14. social_alert/
-15. notifications/
+1. Toda a parte de UI
+2. Main
