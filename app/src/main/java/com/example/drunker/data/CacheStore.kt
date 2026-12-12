@@ -5,7 +5,7 @@ import android.content.Context
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import com.example.drunker.data.remote.AppJson
-import com.example.drunker.data.remote.ContentDto
+import com.example.drunker.data.remote.dto.ContentDto
 import java.io.File
 
 class CacheStore(context: Context) {
