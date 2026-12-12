@@ -1,0 +1,62 @@
+# Liga tudo: 4 microsserviços + 1 gateway. Arrancar:  docker compose up --build
+services:
+  users:
+    build: ./users-service
+    environment:
+      ROOT_PATH: /api/users
+      JWT_SECRET: ${JWT_SECRET:-troca-isto-por-um-segredo-grande}
+    volumes:
+      - users-data:/data
+    restart: unless-stopped
+
+  content:
+    build: ./post-service
+    environment:
+      ROOT_PATH: /api/content
+      JWT_SECRET: ${JWT_SECRET:-troca-isto-por-um-segredo-grande}
+      INTERNAL_KEY: ${INTERNAL_KEY:-troca-isto-tambem}
+      NOTIFICATIONS_URL: http://notifications:8000
+    volumes:
+      - post-data:/data
+    restart: unless-stopped
+
+  social:
+    build: ./social-service
+    environment:
+      ROOT_PATH: /api/social
+      JWT_SECRET: ${JWT_SECRET:-troca-isto-por-um-segredo-grande}
+      INTERNAL_KEY: ${INTERNAL_KEY:-troca-isto-tambem}
+      NOTIFICATIONS_URL: http://notifications:8000
+    volumes:
+      - social-data:/data
+    restart: unless-stopped
+
+  notifications:
+    build: ./notifications-service
+    environment:
+      ROOT_PATH: /api/notifications
+      JWT_SECRET: ${JWT_SECRET:-troca-isto-por-um-segredo-grande}
+      INTERNAL_KEY: ${INTERNAL_KEY:-troca-isto-tambem}
+      SOCIAL_URL: http://social:8000
+    volumes:
+      - notifications-data:/data
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro,z   # ",z": necessário no Fedora (SELinux)
+    depends_on:
+      - users
+      - post
+      - social
+      - notifications
+    restart: unless-stopped
+
+volumes:
+  users-data:
+  post-data:
+  social-data:
+  notifications-data:
