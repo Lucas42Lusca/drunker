@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.drunker"
+    namespace = "pt.fcup.drunker"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.drunker"
+        applicationId = "pt.fcup.drunker"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

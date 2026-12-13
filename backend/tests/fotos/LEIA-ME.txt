@@ -1,0 +1,9 @@
+Põe aqui as fotos de bebidas (jpg, png ou webp) para o seed.py.
+Nome de cada ficheiro:  <categoria> - <título>.jpg
+Exemplos:
+  cerveja - Imperial na esplanada.jpg
+  vinho - Tinto do Douro.jpg
+  cocktail - Caipirinha na Ribeira.jpg
+  destilado - Ginjinha.jpg
+  sem alcool - Limonada de gengibre.jpg
+  outro - Café com amigos.jpg
