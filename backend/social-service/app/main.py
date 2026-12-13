@@ -20,7 +20,7 @@ def now_iso() -> str:
 
 # ---------- modelos ----------
 class FollowIn(BaseModel):
-    username: str
+    username: str                      # nome de quem vou seguir (guardamos uma cópia)
 
 
 class FollowStats(BaseModel):

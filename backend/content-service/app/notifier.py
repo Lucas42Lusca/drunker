@@ -1,3 +1,5 @@
+# Fala com o serviço de notificações. Se ele estiver em baixo, NÃO estraga nada:
+# o conteúdo/comentário fica gravado na mesma (degradação graciosa).
 import logging
 import os
 

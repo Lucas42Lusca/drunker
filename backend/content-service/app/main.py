@@ -1,3 +1,5 @@
+# Serviço de CONTEÚDOS: publicações (com foto, GPS e inclinação), comentários,
+# avaliações, visualizações, pesquisa/ordenação, feed personalizado e estatísticas.
 import io
 import math
 import os
@@ -21,7 +23,7 @@ init_db()
 MEDIA_DIR = os.getenv("MEDIA_DIR", "data/media")
 os.makedirs(MEDIA_DIR, exist_ok=True)
 
-CATEGORIES = ["Beer", "Whine", "Vodka", "Rum", "Whisky", "Outro"]
+CATEGORIES = ["Cerveja", "Vinho", "Cocktail", "Destilado", "Sem álcool", "Outro"]
 SOURCES = ["CAMERA", "GALLERY"]
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
@@ -229,17 +231,17 @@ def register_view(content_id: int, db: sqlite3.Connection = Depends(get_db)):
 # ---------- rotas: publicar e apagar ----------
 @app.post("/contents", response_model=ContentOut, status_code=201)
 def create_content(
-        background: BackgroundTasks,
-        title: str = Form(min_length=1, max_length=80),
-        description: str = Form(default="", max_length=1000),
-        category: str = Form(),
-        source: str = Form(),
-        latitude: float | None = Form(default=None),
-        longitude: float | None = Form(default=None),
-        tilt: float | None = Form(default=None),
-        image: UploadFile = File(),
-        user: CurrentUser = Depends(current_user),
-        db: sqlite3.Connection = Depends(get_db),
+    background: BackgroundTasks,
+    title: str = Form(min_length=1, max_length=80),
+    description: str = Form(default="", max_length=1000),
+    category: str = Form(),
+    source: str = Form(),
+    latitude: float | None = Form(default=None),
+    longitude: float | None = Form(default=None),
+    tilt: float | None = Form(default=None),
+    image: UploadFile = File(),
+    user: CurrentUser = Depends(current_user),
+    db: sqlite3.Connection = Depends(get_db),
 ):
     if category not in CATEGORIES:
         raise HTTPException(status_code=400, detail="Categoria inválida")
@@ -345,8 +347,8 @@ def my_stats(user: CurrentUser = Depends(current_user), db: sqlite3.Connection =
     ).fetchall()
     histogram = [0, 0, 0, 0, 0]
     for r in db.execute(
-            "SELECT r.stars, COUNT(*) AS n FROM ratings r JOIN contents c ON c.id = r.content_id "
-            "WHERE c.author_id = ? GROUP BY r.stars", (user.id,)
+        "SELECT r.stars, COUNT(*) AS n FROM ratings r JOIN contents c ON c.id = r.content_id "
+        "WHERE c.author_id = ? GROUP BY r.stars", (user.id,)
     ):
         histogram[r["stars"] - 1] = r["n"]
     by_category: dict[str, int] = {}

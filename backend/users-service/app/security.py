@@ -1,3 +1,4 @@
+# Segurança: palavras-passe e tokens JWT.
 import hashlib
 import hmac
 import os

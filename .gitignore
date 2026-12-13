@@ -1,3 +1,4 @@
+# Android
 android/.gradle/
 android/build/
 android/app/build/
@@ -5,8 +6,11 @@ android/local.properties
 android/.idea/
 *.iml
 .DS_Store
+# Python
 __pycache__/
 *.pyc
 .venv/
+# dados locais (quando se corre um serviço fora do Docker)
 backend/*/data/
 android/.kotlin/
+.idea/

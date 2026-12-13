@@ -1,3 +1,4 @@
+# Base de dados do serviço de conteúdos.
 import os
 import sqlite3
 
@@ -63,4 +64,3 @@ def get_db():
         yield conn
     finally:
         conn.close()
-

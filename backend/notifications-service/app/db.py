@@ -1,3 +1,4 @@
+# Base de dados do serviço de notificações.
 import os
 import sqlite3
 
