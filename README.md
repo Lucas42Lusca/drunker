@@ -23,16 +23,44 @@ drunker/
 
 ## Arrancar o servidor
 
+Requisitos: Docker com Docker Compose e Python 3 (só para os scripts de dados e de teste).
+
 ```bash
 cd backend
-docker compose up --build          # primeira vez demora uns minutos
-# noutro terminal (opcional): dados de exemplo
+docker compose up -d --build       # 5 contentores: 4 serviços + gateway (a 1.ª vez demora uns minutos)
+docker compose ps                  # confirmar que os 5 estão "Up"
+```
+
+No Linux, se o Docker não estiver a correr: `sudo systemctl start docker`.
+
+## Popular as bases de dados (dados de exemplo)
+
+Esperar uns 10 segundos depois de arrancar (os serviços ainda estão a iniciar) e correr:
+
+```bash
 python3 -m pip install --user requests pillow
 python3 tests/seed.py http://localhost:8080/api
 ```
 
+Cria as contas `felipe`, `lucas` e `filipe` (palavra-passe `segredo123`), relações de seguir,
+avaliações, comentários e uma publicação por cada foto em `backend/tests/fotos/`.
+O nome de cada foto indica a categoria e o título: `cerveja - Imperial ao fim da tarde.jpg`.
+
+## Testar o servidor
+
+```bash
+python3 tests/e2e_test.py http://localhost:8080/api   # termina em "TUDO OK"
+```
+
 Documentação interativa de cada serviço (Swagger):
 `http://localhost:8080/api/users/docs`, `.../content/docs`, `.../social/docs`, `.../notifications/docs`.
+
+## Parar o servidor
+
+```bash
+docker compose down        # para tudo (os dados ficam nos volumes)
+docker compose down -v     # para tudo e apaga os dados
+```
 
 ## Correr a app
 
@@ -41,4 +69,4 @@ Documentação interativa de cada serviço (Swagger):
 3. A app fala com `http://10.0.2.2:8080/api/` (o computador visto de dentro do emulador).
    Num telemóvel real, trocar `BASE_URL` em `data/remote/ApiClient.kt` pelo IP do computador.
 
-Contas de exemplo (depois do seed): `ana`, `rui`, `marta` — palavra-passe `segredo123`.
+Contas de exemplo (depois do seed): `felipe`, `lucas`, `filipe` — palavra-passe `segredo123`.
